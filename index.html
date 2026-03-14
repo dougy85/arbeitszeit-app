@@ -8,110 +8,144 @@
 <title>Arbeitszeit Rechner</title>
 
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="Arbeitszeit">
 
 <style>
 
 body{
-font-family:-apple-system,BlinkMacSystemFont;
-background:#1c1c1e;
-color:white;
+font-family:-apple-system,BlinkMacSystemFont,Segoe UI;
+background:#0b0f16;
 margin:0;
+color:#d1d5db;
 padding:20px;
 }
 
 .container{
-max-width:500px;
+max-width:520px;
 margin:auto;
 }
 
 h1{
 text-align:center;
+margin-bottom:25px;
+font-weight:500;
+color:#e5e7eb;
 }
 
 .card{
-background:#2c2c2e;
-padding:20px;
+background:#121826;
 border-radius:16px;
-margin-bottom:20px;
+padding:20px;
+margin-bottom:16px;
+border:1px solid #1f2937;
 }
 
 button{
-width:100%;
-padding:14px;
 border:none;
 border-radius:10px;
-font-size:16px;
-margin-top:8px;
+padding:14px;
+font-size:15px;
+cursor:pointer;
+font-weight:500;
 }
 
-.primary{
-background:#ff9500;
-color:black;
-}
-
-.danger{
-background:#ff3b30;
-color:white;
+button:active{
+transform:scale(0.96);
 }
 
 .segment{
 display:flex;
 gap:8px;
+margin-top:10px;
 }
 
 .segment button{
 flex:1;
-background:#3a3a3c;
-color:white;
+background:#1b2230;
+color:#cbd5e1;
 }
 
 .segment button.active{
-background:#ff9500;
-color:black;
+background:#1e3a5f;
+color:#e2e8f0;
 }
 
-.small-buttons{
+.setup-buttons{
 display:flex;
-gap:5px;
+gap:8px;
 margin-top:10px;
 }
 
-.small-buttons button{
+.setup-buttons button{
 flex:1;
-padding:8px;
-font-size:14px;
+background:#8b5e1a;
+color:#f1f5f9;
 }
 
-input{
-width:100%;
-padding:12px;
+.input-row{
+display:flex;
+gap:8px;
+margin-top:10px;
+}
+
+.input-row input{
+flex:1;
+padding:14px;
 border-radius:10px;
 border:none;
-margin-top:10px;
+background:#050a14;
+color:#e5e7eb;
+font-size:16px;
+}
+
+.add-btn{
+width:60px;
+background:#1f7a4c;
+color:#ecfdf5;
+font-size:20px;
+font-weight:bold;
+}
+
+.live{
+margin-top:8px;
+font-size:13px;
+opacity:0.6;
 }
 
 .list-item{
 display:flex;
 justify-content:space-between;
 align-items:center;
-margin:6px 0;
-}
-
-.total{
-font-size:30px;
-font-weight:bold;
-text-align:center;
-color:#ff9500;
+padding:10px 0;
+border-bottom:1px solid #1f2937;
 }
 
 .delete-btn{
-background:#ff3b30;
-color:white;
-border:none;
-border-radius:8px;
-padding:6px 10px;
+background:#7f1d1d;
+color:#fecaca;
+padding:5px 9px;
+border-radius:7px;
+font-size:13px;
+}
+
+.total{
+text-align:center;
+font-size:36px;
+font-weight:600;
+color:#7dd3fc;
+}
+
+.details{
+text-align:center;
+margin-top:10px;
+opacity:0.6;
+font-size:14px;
+}
+
+.reset{
+background:#7f1d1d;
+color:#fee2e2;
+width:100%;
+margin-top:10px;
 }
 
 </style>
@@ -129,10 +163,8 @@ padding:6px 10px;
 <strong>Laufleistung</strong>
 
 <div class="segment">
-
 <button id="speed12" class="active" onclick="setSpeed(12)">12 m/min</button>
 <button id="speed18" onclick="setSpeed(18)">18 m/min</button>
-
 </div>
 
 </div>
@@ -141,19 +173,23 @@ padding:6px 10px;
 
 <strong>Rüstzeit</strong>
 
-<div class="small-buttons">
-
+<div class="setup-buttons">
 <button onclick="addSetup(20)">20 min</button>
 <button onclick="addSetup(30)">30 min</button>
 <button onclick="addSetup(35)">35 min</button>
+</div>
+
+<strong style="display:block;margin-top:15px;">Produktion</strong>
+
+<div class="input-row">
+
+<input id="meterInput" type="tel" placeholder="Meter" oninput="preview()">
+
+<button class="add-btn" onclick="addProduction()">+</button>
 
 </div>
 
-<strong style="display:block;margin-top:15px;">Produktion (Meter)</strong>
-
-<input id="meterInput" type="number" placeholder="Meter eingeben">
-
-<button class="primary" onclick="addProduction()">Hinzufügen</button>
+<div class="live" id="livePreview"></div>
 
 </div>
 
@@ -169,11 +205,11 @@ padding:6px 10px;
 
 <div class="total" id="totalTime">0 min</div>
 
-<div id="details"></div>
+<div class="details" id="details"></div>
 
 </div>
 
-<button class="danger" onclick="resetAll()">Alles zurücksetzen</button>
+<button class="reset" onclick="resetAll()">Alles zurücksetzen</button>
 
 </div>
 
@@ -184,25 +220,26 @@ let entries = JSON.parse(localStorage.getItem("entries")) || [];
 let speed = 12;
 
 function save(){
-localStorage.setItem("entries", JSON.stringify(entries));
+localStorage.setItem("entries",JSON.stringify(entries));
 }
 
 function setSpeed(val){
 
-speed = val;
+speed=val;
 
 document.getElementById("speed12").classList.remove("active");
 document.getElementById("speed18").classList.remove("active");
 
 document.getElementById("speed"+val).classList.add("active");
 
+preview();
 render();
 
 }
 
 function addSetup(min){
 
-entries.push({type:"setup", value:min});
+entries.push({type:"setup",value:min});
 
 save();
 
@@ -212,13 +249,14 @@ render();
 
 function addProduction(){
 
-let meter = parseFloat(document.getElementById("meterInput").value);
+let meter=parseFloat(document.getElementById("meterInput").value);
 
 if(!meter) return;
 
-entries.push({type:"prod", value:meter});
+entries.push({type:"prod",value:meter});
 
 document.getElementById("meterInput").value="";
+document.getElementById("livePreview").innerText="";
 
 save();
 
@@ -238,9 +276,9 @@ render();
 
 function resetAll(){
 
-if(confirm("Wirklich alles löschen?")){
+if(confirm("Alle Einträge löschen?")){
 
-entries = [];
+entries=[];
 
 localStorage.removeItem("entries");
 
@@ -250,50 +288,59 @@ render();
 
 }
 
+function preview(){
+
+let meter=document.getElementById("meterInput").value;
+
+if(!meter){
+
+document.getElementById("livePreview").innerText="";
+return;
+
+}
+
+let minutes=Math.floor(meter/speed);
+
+document.getElementById("livePreview").innerText=
+"Produktionszeit: "+minutes+" min";
+
+}
+
 function render(){
 
-let list = document.getElementById("entryList");
+let list=document.getElementById("entryList");
 
-let totalSetup = 0;
-
-let totalProd = 0;
+let totalSetup=0;
+let totalProd=0;
 
 list.innerHTML="";
 
 entries.forEach((e,index)=>{
 
-let div=document.createElement("div");
-
-div.className="list-item";
-
-let minutes = 0;
-
+let minutes=0;
 let label="";
 
 if(e.type==="setup"){
 
 minutes=Math.floor(e.value);
-
 totalSetup+=minutes;
-
 label="Rüstzeit";
 
-}
-
-else{
+}else{
 
 minutes=Math.floor(e.value/speed);
-
 totalProd+=minutes;
-
 label="Produktion "+e.value+" m";
 
 }
 
+let div=document.createElement("div");
+
+div.className="list-item";
+
 div.innerHTML=`
 <span>${label}</span>
-<span>${minutes} min</span>
-<button class="delete-btn" onclick="deleteEntry(${index})">✕</button>
+<span>${minutes} min <button class="delete-btn" onclick="deleteEntry(${index})">x</button></span>
 `;
 
 list.appendChild(div);
@@ -302,10 +349,10 @@ list.appendChild(div);
 
 let total=Math.floor(totalSetup+totalProd);
 
-document.getElementById("totalTime").innerText = total+" min";
+document.getElementById("totalTime").innerText=total+" min";
 
-document.getElementById("details").innerHTML =
-"Rüstzeit: "+totalSetup+" min<br>Produktion: "+totalProd+" min";
+document.getElementById("details").innerHTML=
+"Rüstzeit: "+totalSetup+" min • Produktion: "+totalProd+" min";
 
 }
 
