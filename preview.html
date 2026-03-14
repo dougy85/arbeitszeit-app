@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Arbeitszeit Rechner</title>
+
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Arbeitszeit">
+
+<style>
+
+body{
+font-family:-apple-system,BlinkMacSystemFont;
+background:#1c1c1e;
+color:white;
+margin:0;
+padding:20px;
+}
+
+.container{
+max-width:500px;
+margin:auto;
+}
+
+h1{
+text-align:center;
+}
+
+.card{
+background:#2c2c2e;
+padding:20px;
+border-radius:16px;
+margin-bottom:20px;
+}
+
+button{
+width:100%;
+padding:14px;
+border:none;
+border-radius:10px;
+font-size:16px;
+margin-top:8px;
+}
+
+.primary{
+background:#ff9500;
+color:black;
+}
+
+.danger{
+background:#ff3b30;
+color:white;
+}
+
+.segment{
+display:flex;
+gap:8px;
+}
+
+.segment button{
+flex:1;
+background:#3a3a3c;
+color:white;
+}
+
+.segment button.active{
+background:#ff9500;
+color:black;
+}
+
+.small-buttons{
+display:flex;
+gap:5px;
+margin-top:10px;
+}
+
+.small-buttons button{
+flex:1;
+padding:8px;
+font-size:14px;
+}
+
+input{
+width:100%;
+padding:12px;
+border-radius:10px;
+border:none;
+margin-top:10px;
+}
+
+.list-item{
+display:flex;
+justify-content:space-between;
+align-items:center;
+margin:6px 0;
+}
+
+.total{
+font-size:30px;
+font-weight:bold;
+text-align:center;
+color:#ff9500;
+}
+
+.delete-btn{
+background:#ff3b30;
+color:white;
+border:none;
+border-radius:8px;
+padding:6px 10px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>Arbeitszeit Rechner</h1>
+
+<div class="card">
+
+<strong>Laufleistung</strong>
+
+<div class="segment">
+
+<button id="speed12" class="active" onclick="setSpeed(12)">12 m/min</button>
+<button id="speed18" onclick="setSpeed(18)">18 m/min</button>
+
+</div>
+
+</div>
+
+<div class="card">
+
+<strong>Rüstzeit</strong>
+
+<div class="small-buttons">
+
+<button onclick="addSetup(20)">20 min</button>
+<button onclick="addSetup(30)">30 min</button>
+<button onclick="addSetup(35)">35 min</button>
+
+</div>
+
+<strong style="display:block;margin-top:15px;">Produktion (Meter)</strong>
+
+<input id="meterInput" type="number" placeholder="Meter eingeben">
+
+<button class="primary" onclick="addProduction()">Hinzufügen</button>
+
+</div>
+
+<div class="card">
+
+<strong>Einträge</strong>
+
+<div id="entryList"></div>
+
+</div>
+
+<div class="card">
+
+<div class="total" id="totalTime">0 min</div>
+
+<div id="details"></div>
+
+</div>
+
+<button class="danger" onclick="resetAll()">Alles zurücksetzen</button>
+
+</div>
+
+<script>
+
+let entries = JSON.parse(localStorage.getItem("entries")) || [];
+
+let speed = 12;
+
+function save(){
+localStorage.setItem("entries", JSON.stringify(entries));
+}
+
+function setSpeed(val){
+
+speed = val;
+
+document.getElementById("speed12").classList.remove("active");
+document.getElementById("speed18").classList.remove("active");
+
+document.getElementById("speed"+val).classList.add("active");
+
+render();
+
+}
+
+function addSetup(min){
+
+entries.push({type:"setup", value:min});
+
+save();
+
+render();
+
+}
+
+function addProduction(){
+
+let meter = parseFloat(document.getElementById("meterInput").value);
+
+if(!meter) return;
+
+entries.push({type:"prod", value:meter});
+
+document.getElementById("meterInput").value="";
+
+save();
+
+render();
+
+}
+
+function deleteEntry(index){
+
+entries.splice(index,1);
+
+save();
+
+render();
+
+}
+
+function resetAll(){
+
+if(confirm("Wirklich alles löschen?")){
+
+entries = [];
+
+localStorage.removeItem("entries");
+
+render();
+
+}
+
+}
+
+function render(){
+
+let list = document.getElementById("entryList");
+
+let totalSetup = 0;
+
+let totalProd = 0;
+
+list.innerHTML="";
+
+entries.forEach((e,index)=>{
+
+let div=document.createElement("div");
+
+div.className="list-item";
+
+let minutes = 0;
+
+let label="";
+
+if(e.type==="setup"){
+
+minutes=Math.floor(e.value);
+
+totalSetup+=minutes;
+
+label="Rüstzeit";
+
+}
+
+else{
+
+minutes=Math.floor(e.value/speed);
+
+totalProd+=minutes;
+
+label="Produktion "+e.value+" m";
+
+}
+
+div.innerHTML=`
+<span>${label}</span>
+<span>${minutes} min</span>
+<button class="delete-btn" onclick="deleteEntry(${index})">✕</button>
+`;
+
+list.appendChild(div);
+
+});
+
+let total=Math.floor(totalSetup+totalProd);
+
+document.getElementById("totalTime").innerText = total+" min";
+
+document.getElementById("details").innerHTML =
+"Rüstzeit: "+totalSetup+" min<br>Produktion: "+totalProd+" min";
+
+}
+
+render();
+
+</script>
+
+</body>
+</html>
